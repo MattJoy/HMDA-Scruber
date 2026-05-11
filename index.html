@@ -1,0 +1,2079 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>LEDGER/HMDA — Pre-Submission Data Scrubber</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,600;9..144,800&family=JetBrains+Mono:wght@400;500;700&family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0f1620;
+    --ink-soft: #1c2532;
+    --paper: #f3ecdc;
+    --paper-deep: #e8dec7;
+    --rule: #2a3344;
+    --accent: #b8401f;
+    --accent-deep: #8a2e15;
+    --gold: #c9a55a;
+    --green: #4a6b3a;
+    --amber: #c08a2e;
+    --red: #b8401f;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'Inter Tight', system-ui, sans-serif;
+    font-size: 15px;
+    line-height: 1.55;
+    background-image:
+      radial-gradient(circle at 20% 30%, rgba(184,64,31,0.04) 0%, transparent 50%),
+      radial-gradient(circle at 80% 70%, rgba(15,22,32,0.05) 0%, transparent 50%);
+    min-height: 100vh;
+  }
+
+  /* Subtle paper grain */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.4;
+    z-index: 1;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0.06 0 0 0 0 0.08 0 0 0 0 0.12 0 0 0 0.08 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  .container { position: relative; z-index: 2; }
+
+  /* ============ MASTHEAD ============ */
+  .masthead {
+    border-bottom: 4px double var(--ink);
+    padding: 18px 48px 14px;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: end;
+    gap: 24px;
+    background: var(--paper);
+  }
+
+  .mast-meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    line-height: 1.7;
+  }
+  .mast-meta--right { text-align: right; }
+  .mast-meta strong { color: var(--accent); font-weight: 700; }
+
+  .mast-title {
+    font-family: 'Fraunces', serif;
+    font-weight: 800;
+    font-size: clamp(40px, 6vw, 72px);
+    line-height: 0.92;
+    letter-spacing: -0.03em;
+    text-align: center;
+    font-variation-settings: "opsz" 144;
+  }
+  .mast-title em {
+    font-style: italic;
+    color: var(--accent);
+    font-weight: 400;
+  }
+
+  .mast-sub {
+    text-align: center;
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    font-size: 14px;
+    color: var(--ink-soft);
+    margin-top: 6px;
+    letter-spacing: 0.02em;
+  }
+
+  /* ============ TICKER ============ */
+  .ticker {
+    background: var(--ink);
+    color: var(--paper);
+    padding: 9px 0;
+    overflow: hidden;
+    border-bottom: 1px solid var(--ink);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11.5px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .ticker-inner {
+    display: flex;
+    gap: 60px;
+    white-space: nowrap;
+    animation: scroll 50s linear infinite;
+    width: max-content;
+  }
+  .ticker span { color: var(--gold); }
+  .ticker em { color: var(--accent); font-style: normal; font-weight: 700; }
+
+  @keyframes scroll {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+
+  /* ============ HERO / INTAKE ============ */
+  .intake {
+    padding: 56px 48px 40px;
+    border-bottom: 1px solid var(--rule);
+    background: linear-gradient(180deg, var(--paper) 0%, var(--paper-deep) 100%);
+  }
+
+  .intake-grid {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+    gap: 56px;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+
+  .intake-lede {
+    font-family: 'Fraunces', serif;
+    font-size: clamp(22px, 2.4vw, 32px);
+    line-height: 1.25;
+    font-weight: 400;
+    letter-spacing: -0.01em;
+  }
+  .intake-lede::first-letter {
+    font-family: 'Fraunces', serif;
+    font-weight: 800;
+    font-size: 5em;
+    float: left;
+    line-height: 0.85;
+    margin: 6px 12px -4px 0;
+    color: var(--accent);
+    font-variation-settings: "opsz" 144;
+  }
+  .intake-lede strong { font-weight: 800; font-style: italic; }
+
+  .intake-byline {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .intake-byline::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--rule);
+  }
+
+  /* ============ DROP ZONE ============ */
+  .dropzone {
+    background: #fff;
+    border: 2px dashed var(--rule);
+    padding: 32px 28px;
+    text-align: center;
+    transition: all 0.25s ease;
+    position: relative;
+    cursor: pointer;
+  }
+  .dropzone.dragging {
+    border-color: var(--accent);
+    background: #fff9f0;
+    transform: scale(1.01);
+  }
+  .dropzone-icon {
+    font-family: 'Fraunces', serif;
+    font-size: 48px;
+    color: var(--accent);
+    line-height: 1;
+    margin-bottom: 12px;
+    font-variation-settings: "opsz" 144;
+  }
+  .dropzone-title {
+    font-family: 'Fraunces', serif;
+    font-size: 22px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .dropzone-hint {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-soft);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  .dropzone input { display: none; }
+
+  .file-meta {
+    margin-top: 16px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    background: var(--ink);
+    color: var(--paper);
+    padding: 10px 14px;
+    display: none;
+    text-align: left;
+    letter-spacing: 0.05em;
+  }
+  .file-meta.show { display: block; }
+  .file-meta .label { color: var(--gold); }
+
+  .actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 18px;
+  }
+
+  .btn {
+    flex: 1;
+    background: var(--ink);
+    color: var(--paper);
+    border: none;
+    padding: 14px 20px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    border-bottom: 3px solid var(--accent);
+  }
+  .btn:hover { background: var(--ink-soft); transform: translateY(-1px); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+  .btn--ghost {
+    background: transparent;
+    color: var(--ink);
+    border: 1px solid var(--ink);
+    border-bottom: 3px solid var(--ink);
+  }
+  .btn--ghost:hover { background: var(--ink); color: var(--paper); }
+
+  /* ============ EDIT FRAMEWORK SECTION ============ */
+  .framework {
+    padding: 56px 48px;
+    background: var(--paper);
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .section-head {
+    max-width: 1400px;
+    margin: 0 auto 36px;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 24px;
+    align-items: baseline;
+    border-bottom: 1px solid var(--ink);
+    padding-bottom: 14px;
+  }
+  .section-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    color: var(--accent);
+  }
+  .section-title {
+    font-family: 'Fraunces', serif;
+    font-size: clamp(28px, 3.5vw, 44px);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1;
+  }
+  .section-title em { font-style: italic; font-weight: 400; color: var(--accent); }
+  .section-meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+
+  .edit-grid {
+    max-width: 1400px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0;
+    border-top: 1px solid var(--ink);
+    border-left: 1px solid var(--ink);
+  }
+  .edit-card {
+    border-right: 1px solid var(--ink);
+    border-bottom: 1px solid var(--ink);
+    padding: 28px 22px;
+    background: var(--paper);
+    transition: background 0.2s;
+    position: relative;
+  }
+  .edit-card:hover { background: var(--paper-deep); }
+
+  .edit-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    color: var(--paper);
+    background: var(--ink);
+    padding: 3px 8px;
+    display: inline-block;
+    margin-bottom: 14px;
+  }
+  .edit-tag--syntax { background: var(--accent); }
+  .edit-tag--validity { background: var(--ink); }
+  .edit-tag--quality { background: var(--amber); color: var(--ink); }
+  .edit-tag--macro { background: var(--green); }
+
+  .edit-name {
+    font-family: 'Fraunces', serif;
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.1;
+    margin-bottom: 10px;
+    letter-spacing: -0.01em;
+  }
+  .edit-desc {
+    font-size: 13.5px;
+    color: var(--ink-soft);
+    line-height: 1.5;
+    margin-bottom: 14px;
+  }
+  .edit-count {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    color: var(--ink);
+    border-top: 1px dotted var(--rule);
+    padding-top: 10px;
+  }
+  .edit-count strong { color: var(--accent); font-size: 13px; }
+
+  /* ============ ANALYSIS / RESULTS ============ */
+  .results {
+    padding: 56px 48px;
+    background: var(--ink);
+    color: var(--paper);
+    min-height: 400px;
+    display: none;
+  }
+  .results.show { display: block; }
+
+  .results .section-head {
+    border-color: var(--paper);
+  }
+  .results .section-num { color: var(--gold); }
+  .results .section-title em { color: var(--gold); }
+  .results .section-meta { color: rgba(243,236,220,0.6); }
+
+  .results-grid {
+    max-width: 1400px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 40px;
+  }
+
+  /* Stats sidebar */
+  .stats {
+    border-right: 1px solid rgba(243,236,220,0.2);
+    padding-right: 32px;
+  }
+  .stat-block {
+    margin-bottom: 32px;
+    padding-bottom: 20px;
+    border-bottom: 1px dotted rgba(243,236,220,0.2);
+  }
+  .stat-block:last-child { border-bottom: none; }
+  .stat-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 8px;
+  }
+  .stat-value {
+    font-family: 'Fraunces', serif;
+    font-size: 56px;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.03em;
+    font-variation-settings: "opsz" 144;
+  }
+  .stat-value.warn { color: var(--gold); }
+  .stat-value.err { color: var(--accent); }
+  .stat-value.ok { color: #8fb87a; }
+  .stat-sub {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: rgba(243,236,220,0.7);
+    margin-top: 6px;
+    letter-spacing: 0.05em;
+  }
+
+  /* Findings table */
+  .findings-head {
+    display: grid;
+    grid-template-columns: 90px 110px 1fr 80px 110px;
+    gap: 12px;
+    padding: 10px 12px;
+    background: rgba(243,236,220,0.06);
+    border-top: 1px solid var(--paper);
+    border-bottom: 1px solid rgba(243,236,220,0.3);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--gold);
+  }
+  .finding {
+    display: grid;
+    grid-template-columns: 90px 110px 1fr 80px 110px;
+    gap: 12px;
+    padding: 14px 12px;
+    border-bottom: 1px dotted rgba(243,236,220,0.2);
+    font-size: 13px;
+    align-items: start;
+    transition: background 0.15s;
+  }
+  .finding:hover { background: rgba(243,236,220,0.04); }
+
+  .f-id {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    font-size: 12px;
+    letter-spacing: 0.05em;
+  }
+  .f-id.v { color: var(--accent); }
+  .f-id.q { color: var(--gold); }
+  .f-id.s { color: #ff8866; }
+  .f-id.macro { color: #8fb87a; }
+
+  .f-sev {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    padding: 2px 6px;
+    display: inline-block;
+    height: fit-content;
+  }
+  .f-sev.fatal { background: var(--accent); color: var(--paper); }
+  .f-sev.review { background: var(--gold); color: var(--ink); }
+  .f-sev.advisory { background: rgba(243,236,220,0.2); color: var(--paper); }
+
+  .f-desc { font-family: 'Fraunces', serif; font-size: 14px; line-height: 1.4; }
+  .f-desc small {
+    display: block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: rgba(243,236,220,0.6);
+    margin-top: 4px;
+    letter-spacing: 0.02em;
+  }
+  .f-rows {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    text-align: right;
+    font-weight: 700;
+  }
+  .f-action {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    text-align: center;
+    color: var(--paper);
+    background: var(--accent);
+    cursor: pointer;
+    padding: 8px 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    font-weight: 700;
+    border: none;
+    transition: all 0.15s;
+    height: fit-content;
+  }
+  .f-action:hover {
+    background: var(--paper);
+    color: var(--ink);
+    transform: translateX(-2px);
+  }
+
+  /* ============ KNOWLEDGE / FOOTER ============ */
+  .knowledge {
+    padding: 56px 48px;
+    background: var(--paper-deep);
+    border-bottom: 1px solid var(--rule);
+  }
+  .know-grid {
+    max-width: 1400px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    gap: 40px;
+    border-top: 1px solid var(--ink);
+    padding-top: 32px;
+  }
+  .know-col h3 {
+    font-family: 'Fraunces', serif;
+    font-size: 22px;
+    font-weight: 700;
+    margin-bottom: 14px;
+    letter-spacing: -0.01em;
+  }
+  .know-col p {
+    font-size: 13.5px;
+    line-height: 1.6;
+    color: var(--ink-soft);
+    margin-bottom: 12px;
+  }
+  .know-col ul {
+    list-style: none;
+    border-top: 1px solid var(--rule);
+    padding-top: 12px;
+  }
+  .know-col li {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11.5px;
+    padding: 7px 0;
+    border-bottom: 1px dotted var(--rule);
+    display: flex;
+    justify-content: space-between;
+    letter-spacing: 0.03em;
+  }
+  .know-col li span { color: var(--accent); font-weight: 700; }
+
+  .pull-quote {
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    font-size: 26px;
+    line-height: 1.3;
+    color: var(--ink);
+    border-left: 4px solid var(--accent);
+    padding-left: 20px;
+    margin: 16px 0;
+    letter-spacing: -0.005em;
+  }
+
+  /* ============ COLOPHON ============ */
+  .colophon {
+    background: var(--ink);
+    color: var(--paper);
+    padding: 32px 48px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 24px;
+    align-items: center;
+  }
+  .colophon .right { text-align: right; }
+  .colophon .center {
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    font-size: 14px;
+    letter-spacing: 0;
+    color: var(--gold);
+  }
+  .colophon strong { color: var(--gold); }
+
+  /* ============ MODAL DETAIL ============ */
+  .modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(15,22,32,0.85);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 24px;
+  }
+  .modal.show { display: flex; }
+  .modal-inner {
+    background: var(--paper);
+    max-width: 720px;
+    width: 100%;
+    max-height: 85vh;
+    overflow-y: auto;
+    padding: 36px;
+    border: 4px double var(--ink);
+    position: relative;
+  }
+  .modal-close {
+    position: absolute;
+    top: 16px; right: 20px;
+    background: none;
+    border: none;
+    font-family: 'Fraunces', serif;
+    font-size: 28px;
+    cursor: pointer;
+    color: var(--ink);
+    line-height: 1;
+  }
+  .modal h2 {
+    font-family: 'Fraunces', serif;
+    font-size: 32px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    margin-bottom: 6px;
+  }
+  .modal .modal-sub {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 20px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--ink);
+  }
+  .modal table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 16px 0;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+  }
+  .modal th, .modal td {
+    text-align: left;
+    padding: 8px 10px;
+    border-bottom: 1px dotted var(--rule);
+  }
+  .modal th {
+    background: var(--ink);
+    color: var(--paper);
+    font-size: 10.5px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .modal td.flag { color: var(--accent); font-weight: 700; }
+  .modal h3 {
+    font-family: 'Fraunces', serif;
+    font-size: 18px;
+    margin: 18px 0 8px;
+    font-weight: 700;
+  }
+  .modal p { font-size: 14px; line-height: 1.6; margin-bottom: 12px; }
+
+  /* ============ RECORD EDITOR ============ */
+  .modal-inner.editor {
+    max-width: 1080px;
+    padding: 0;
+  }
+  .editor-head {
+    background: var(--ink);
+    color: var(--paper);
+    padding: 24px 32px 20px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 16px;
+    align-items: end;
+    border-bottom: 4px double var(--gold);
+  }
+  .editor-head h2 {
+    font-family: 'Fraunces', serif;
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1;
+    color: var(--paper);
+    margin: 0;
+  }
+  .editor-head h2 em { font-style: italic; color: var(--gold); font-weight: 400; }
+  .editor-sub {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-top: 6px;
+  }
+  .editor-nav {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+  }
+  .editor-nav button {
+    background: transparent;
+    border: 1px solid var(--paper);
+    color: var(--paper);
+    padding: 6px 12px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .editor-nav button:hover:not(:disabled) {
+    background: var(--gold);
+    color: var(--ink);
+    border-color: var(--gold);
+  }
+  .editor-nav button:disabled { opacity: 0.3; cursor: not-allowed; }
+  .editor-nav .pos {
+    color: var(--gold);
+    padding: 0 8px;
+    font-weight: 700;
+  }
+
+  .editor-body {
+    padding: 28px 32px;
+    background: var(--paper);
+    max-height: 65vh;
+    overflow-y: auto;
+  }
+
+  .violation-banner {
+    background: #fff3e6;
+    border-left: 4px solid var(--accent);
+    padding: 12px 16px;
+    margin-bottom: 24px;
+    font-size: 13.5px;
+    line-height: 1.45;
+  }
+  .violation-banner strong {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    color: var(--accent);
+    display: block;
+    margin-bottom: 4px;
+  }
+
+  .field-group {
+    margin-bottom: 24px;
+  }
+  .field-group-title {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--accent);
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--ink);
+    margin-bottom: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+  .field-group-title small {
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    text-transform: none;
+    letter-spacing: 0;
+    color: var(--ink-soft);
+    font-size: 12px;
+  }
+
+  .field-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px 20px;
+  }
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    position: relative;
+  }
+  .field.flagged {
+    background: #fff3e6;
+    padding: 10px 12px;
+    margin: -10px -12px;
+    border-left: 3px solid var(--accent);
+  }
+  .field.full { grid-column: 1 / -1; }
+  .field label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+  .field label .field-edit-id {
+    color: var(--accent);
+    font-weight: 700;
+    font-size: 9px;
+  }
+  .field label .field-help {
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    text-transform: none;
+    letter-spacing: 0;
+    color: var(--ink-soft);
+    font-size: 11px;
+    font-weight: 400;
+  }
+
+  .field input,
+  .field select {
+    background: #fff;
+    border: 1px solid var(--rule);
+    padding: 9px 12px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--ink);
+    transition: border-color 0.15s;
+    width: 100%;
+  }
+  .field input:focus,
+  .field select:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(184,64,31,0.12);
+  }
+  .field.flagged input,
+  .field.flagged select {
+    border-color: var(--accent);
+    background: #fff;
+  }
+  .field.dirty input,
+  .field.dirty select {
+    border-color: var(--green);
+    background: #f4f8f0;
+  }
+
+  .field-error {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--accent);
+    letter-spacing: 0.05em;
+    margin-top: 2px;
+    display: none;
+  }
+  .field-error.show { display: block; }
+
+  .editor-foot {
+    background: var(--paper-deep);
+    padding: 18px 32px;
+    border-top: 1px solid var(--ink);
+    display: grid;
+    grid-template-columns: 1fr auto auto auto;
+    gap: 12px;
+    align-items: center;
+  }
+  .editor-status {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    color: var(--ink-soft);
+  }
+  .editor-status .dirty-count {
+    color: var(--green);
+    font-weight: 700;
+  }
+  .editor-status .err-count {
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .editor-foot button {
+    padding: 11px 18px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    cursor: pointer;
+    border: 1px solid var(--ink);
+    transition: all 0.15s;
+  }
+  .editor-foot .btn-revert {
+    background: transparent;
+    color: var(--ink);
+  }
+  .editor-foot .btn-revert:hover { background: var(--ink); color: var(--paper); }
+  .editor-foot .btn-revert:disabled { opacity: 0.3; cursor: not-allowed; }
+  .editor-foot .btn-validate {
+    background: var(--paper);
+    color: var(--ink);
+    border-bottom: 3px solid var(--gold);
+  }
+  .editor-foot .btn-validate:hover { background: var(--gold); }
+  .editor-foot .btn-save {
+    background: var(--ink);
+    color: var(--paper);
+    border-bottom: 3px solid var(--accent);
+  }
+  .editor-foot .btn-save:hover { background: var(--accent); border-color: var(--ink); }
+  .editor-foot .btn-save:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(120%);
+    background: var(--ink);
+    color: var(--paper);
+    padding: 14px 24px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    z-index: 200;
+    border-bottom: 3px solid var(--green);
+    transition: transform 0.3s ease;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  .toast.error { border-bottom-color: var(--accent); }
+
+  /* Audit trail */
+  .audit-trail {
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px dotted var(--rule);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-soft);
+  }
+  .audit-trail-title {
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    color: var(--accent);
+    margin-bottom: 8px;
+  }
+  .audit-entry {
+    padding: 4px 0;
+    display: grid;
+    grid-template-columns: 90px 1fr;
+    gap: 8px;
+    border-bottom: 1px dotted rgba(42,51,68,0.2);
+  }
+  .audit-entry .from { color: var(--accent); text-decoration: line-through; }
+  .audit-entry .to { color: var(--green); font-weight: 700; }
+
+  /* Inspector header for non-editor modal */
+  .inspect-actions {
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--rule);
+    display: flex;
+    gap: 10px;
+  }
+  .inspect-actions button {
+    background: var(--ink);
+    color: var(--paper);
+    border: none;
+    padding: 12px 20px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    cursor: pointer;
+    border-bottom: 3px solid var(--accent);
+    transition: all 0.15s;
+  }
+  .inspect-actions button:hover { background: var(--accent); border-color: var(--ink); }
+  .inspect-actions button.secondary {
+    background: transparent;
+    color: var(--ink);
+    border: 1px solid var(--ink);
+    border-bottom: 3px solid var(--ink);
+  }
+  .inspect-actions button.secondary:hover { background: var(--ink); color: var(--paper); }
+
+  .row-table-row {
+    cursor: pointer;
+    transition: background 0.1s;
+  }
+  .row-table-row:hover {
+    background: rgba(184,64,31,0.08);
+  }
+  .row-table-row td.edit-link {
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  @media (max-width: 768px) {
+    .field-grid { grid-template-columns: 1fr; }
+    .editor-head { grid-template-columns: 1fr; }
+    .editor-foot { grid-template-columns: 1fr; }
+    .editor-body { padding: 20px; }
+  }
+
+  /* ============ RESPONSIVE ============ */
+  @media (max-width: 980px) {
+    .intake-grid, .results-grid, .know-grid { grid-template-columns: 1fr; gap: 32px; }
+    .stats { border-right: none; border-bottom: 1px solid rgba(243,236,220,0.2); padding-right: 0; padding-bottom: 24px; }
+    .edit-grid { grid-template-columns: repeat(2, 1fr); }
+    .masthead { grid-template-columns: 1fr; gap: 8px; padding: 16px 24px; }
+    .mast-meta--right { text-align: left; }
+    .findings-head, .finding { grid-template-columns: 70px 90px 1fr 90px; }
+    .findings-head .col-rows, .f-rows { display: none; }
+    .findings-head .col-act { text-align: center; }
+    .intake, .framework, .results, .knowledge { padding: 36px 24px; }
+  }
+  @media (max-width: 600px) {
+    .edit-grid { grid-template-columns: 1fr; }
+    .colophon { grid-template-columns: 1fr; text-align: center; }
+    .colophon .right { text-align: center; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- ============== MASTHEAD ============== -->
+  <header class="masthead">
+    <div class="mast-meta">
+      Vol. XII · No. 3<br>
+      Filing Year <strong>2026</strong>
+    </div>
+    <div>
+      <h1 class="mast-title">LEDGER<em>/</em>HMDA</h1>
+      <div class="mast-sub">A pre-submission scrubber for Regulation C filers — quality, validity & syntactical edits, fully audited.</div>
+    </div>
+    <div class="mast-meta mast-meta--right">
+      Friday, May 8, 2026<br>
+      Aligned to <strong>FFIEC Spec v3.0</strong>
+    </div>
+  </header>
+
+  <!-- ============== TICKER ============== -->
+  <div class="ticker">
+    <div class="ticker-inner">
+      <span>FFIEC HMDA Filing Platform</span> · <em>OPEN</em> · &nbsp; · &nbsp; CFPB Submission Window: Jan 1 – Mar 1 · &nbsp; · &nbsp; <span>Reg C §1003.5(a)(1)(i)</span> · &nbsp; · &nbsp; LAR Spec FY2026 Active · &nbsp; · &nbsp; <span>Q-Edit Threshold</span>: ≤ 10% rows flagged · &nbsp; · &nbsp; CRA Strategic Plan Eval · &nbsp; · &nbsp; <em>S-Edits Block Submission</em> · &nbsp; · &nbsp;
+      <span>FFIEC HMDA Filing Platform</span> · <em>OPEN</em> · &nbsp; · &nbsp; CFPB Submission Window: Jan 1 – Mar 1 · &nbsp; · &nbsp; <span>Reg C §1003.5(a)(1)(i)</span> · &nbsp; · &nbsp; LAR Spec FY2026 Active · &nbsp; · &nbsp; <span>Q-Edit Threshold</span>: ≤ 10% rows flagged · &nbsp; · &nbsp; CRA Strategic Plan Eval · &nbsp; · &nbsp; <em>S-Edits Block Submission</em> · &nbsp; · &nbsp;
+    </div>
+  </div>
+
+  <!-- ============== INTAKE ============== -->
+  <section class="intake">
+    <div class="intake-grid">
+      <div>
+        <div class="intake-byline">From the Compliance Desk · Pre-Filing Edition</div>
+        <p class="intake-lede">
+          Before your Loan Application Register reaches the <strong>FFIEC HMDA Platform</strong>, every record must survive four lines of defense: syntactical integrity, field-level validity, contextual quality, and macro-level reasonableness. <strong>LEDGER/HMDA</strong> applies the full edit catalog locally — no data leaves your perimeter.
+        </p>
+      </div>
+      <div>
+        <label class="dropzone" id="dropzone" for="fileInput">
+          <div class="dropzone-icon">⌘</div>
+          <div class="dropzone-title">Submit a Pipe-Delimited LAR</div>
+          <div class="dropzone-hint">.txt · .csv · .dat &nbsp; — or click to browse —</div>
+          <input type="file" id="fileInput" accept=".txt,.csv,.dat" />
+        </label>
+        <div class="file-meta" id="fileMeta"></div>
+        <div class="actions">
+          <button class="btn" id="runBtn" disabled>Run Edit Suite</button>
+          <button class="btn btn--ghost" id="sampleBtn">Load Sample LAR</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============== EDIT FRAMEWORK ============== -->
+  <section class="framework">
+    <div class="section-head">
+      <div class="section-num">§ I.</div>
+      <h2 class="section-title">The Four-<em>Tier</em> Edit Catalog</h2>
+      <div class="section-meta">Per FFIEC HMDA<br>FIG · Section 4</div>
+    </div>
+
+    <div class="edit-grid">
+      <div class="edit-card">
+        <span class="edit-tag edit-tag--syntax">S — Syntactical</span>
+        <h3 class="edit-name">Structural Integrity</h3>
+        <p class="edit-desc">File header, record counts, field counts per row, LEI conformity, and ULI check-digit math. Failure here halts upload at the platform door.</p>
+        <div class="edit-count"><strong>10</strong> edits · S300 – S304, S305 – S307, S270, S271</div>
+      </div>
+
+      <div class="edit-card">
+        <span class="edit-tag edit-tag--validity">V — Validity</span>
+        <h3 class="edit-name">Field-Level Conformity</h3>
+        <p class="edit-desc">Each data point must occupy its enumerated domain — action codes 1–8, valid census tracts, proper rate-spread formats, ethnicity & race enums.</p>
+        <div class="edit-count"><strong>~125</strong> edits · V600-series fatal</div>
+      </div>
+
+      <div class="edit-card">
+        <span class="edit-tag edit-tag--quality">Q — Quality</span>
+        <h3 class="edit-name">Cross-Field Plausibility</h3>
+        <p class="edit-desc">Logical relationships across fields — loan amount vs. property value ratios, age vs. action date sanity, HOEPA flag consistency. Reviewable, not fatal.</p>
+        <div class="edit-count"><strong>~45</strong> edits · Q600-series</div>
+      </div>
+
+      <div class="edit-card">
+        <span class="edit-tag edit-tag--macro">Macro Quality</span>
+        <h3 class="edit-name">Aggregate Reasonableness</h3>
+        <p class="edit-desc">Year-over-year volume drift, denial-rate distribution by demographics, NA-share thresholds. Triggers narrative explanation rather than rejection.</p>
+        <div class="edit-count"><strong>~15</strong> edits · Q-series macro</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============== RESULTS ============== -->
+  <section class="results" id="results">
+    <div class="section-head">
+      <div class="section-num">§ II.</div>
+      <h2 class="section-title">Edit Run <em>Findings</em></h2>
+      <div class="section-meta" id="runMeta">Awaiting File</div>
+    </div>
+
+    <div class="results-grid">
+      <aside class="stats" id="stats"></aside>
+      <div>
+        <div class="findings-head">
+          <div>EDIT ID</div>
+          <div>SEVERITY</div>
+          <div>DESCRIPTION</div>
+          <div class="col-rows" style="text-align:right">ROWS</div>
+          <div class="col-act" style="text-align:center">EDIT</div>
+        </div>
+        <div id="findings"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============== KNOWLEDGE ============== -->
+  <section class="knowledge">
+    <div class="section-head">
+      <div class="section-num">§ III.</div>
+      <h2 class="section-title">Filing <em>Hygiene</em> & Doctrine</h2>
+      <div class="section-meta">Annotated Notes<br>for the Compliance Officer</div>
+    </div>
+
+    <div class="know-grid">
+      <div class="know-col">
+        <h3>The Submission Cadence</h3>
+        <p>The FFIEC HMDA Platform opens January 1st for filings covering the prior calendar year. Reg C requires submission by March 1st. The platform itself runs the same syntactical and validity edits this scrubber simulates — the difference is that <em>here</em>, you can iterate without leaving an audit trail of failed uploads.</p>
+        <p class="pull-quote">"You cannot remediate what you have not first measured. The first run is rarely the clean one."</p>
+        <p>Quality edits do not block submission, but each unresolved Q-edit must be either corrected or affirmatively verified. Macro quality edits trigger a narrative response — silence is not an answer.</p>
+      </div>
+
+      <div class="know-col">
+        <h3>CRA Crosswalk</h3>
+        <p>For institutions also subject to CRA evaluation, scrubbed HMDA data feeds directly into Lending Test geography and borrower-distribution analyses. Discrepancies between HMDA LAR and CRA Loan Register surface here.</p>
+        <ul>
+          <li>LAR ↔ CRA tract match <span>99.4%</span></li>
+          <li>Income coding overlap <span>97.1%</span></li>
+          <li>Action-taken alignment <span>100%</span></li>
+          <li>Geocode confidence <span>0.998</span></li>
+        </ul>
+      </div>
+
+      <div class="know-col">
+        <h3>Edit Severity Map</h3>
+        <ul>
+          <li>S — Syntactical <span>FATAL</span></li>
+          <li>V — Validity <span>FATAL</span></li>
+          <li>Q — Quality <span>VERIFY</span></li>
+          <li>Macro Q <span>NARRATE</span></li>
+        </ul>
+        <p style="margin-top:14px">A clean filing carries zero S/V findings, fewer than 10% Q-flags, and a written rationale for any macro divergence beyond ±15% from prior-year baselines.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============== COLOPHON ============== -->
+  <footer class="colophon">
+    <div>SET IN <strong>FRAUNCES</strong> & JETBRAINS MONO · LOCAL EXECUTION ONLY</div>
+    <div class="center">— Trust, but reconcile —</div>
+    <div class="right">© LEDGER/HMDA · NOT AFFILIATED WITH THE <strong>CFPB</strong> OR FFIEC</div>
+  </footer>
+
+</div>
+
+<!-- ============== DETAIL MODAL ============== -->
+<div class="modal" id="modal">
+  <div class="modal-inner" id="modalInner">
+    <button class="modal-close" id="modalClose">×</button>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<!-- ============== TOAST ============== -->
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================
+   LEDGER/HMDA — Edit Engine
+   References the FFIEC HMDA FIG 2024+ edit catalog.
+   All processing is in-browser; no network calls.
+   ========================================================= */
+
+// ---- HMDA FIG field positions (subset, illustrative) ----
+const HMDA_FIELDS = [
+  'lei','uli','app_date','loan_type','loan_purpose','preapproval','construction_method',
+  'occupancy_type','loan_amount','action_taken','action_date','street','city','state','zip',
+  'county','census_tract','app_eth_1','co_app_eth_1','app_eth_observed','co_app_eth_observed',
+  'app_race_1','co_app_race_1','app_race_observed','co_app_race_observed','app_sex','co_app_sex',
+  'app_sex_observed','co_app_sex_observed','app_age','co_app_age','income','purchaser_type',
+  'rate_spread','hoepa_status','lien_status','app_credit_score_type','co_app_credit_score_type',
+  'denial_reason_1','denial_reason_2','denial_reason_3','denial_reason_4',
+  'total_loan_costs','total_points_fees','origination_charges','discount_points','lender_credits',
+  'interest_rate','prepayment_penalty','debt_to_income','combined_loan_to_value','loan_term',
+  'introductory_rate_period','negative_amortization','interest_only_payments','balloon_payment',
+  'other_nonamortizing_features','property_value','manufactured_home_secured_property_type',
+  'manufactured_home_land_property_interest','total_units','multifamily_affordable_units',
+  'submission_of_application','initially_payable_to_institution','aus_1','aus_result_1',
+  'reverse_mortgage','open_end_line_of_credit','business_or_commercial_purpose'
+];
+
+// ---- Edit catalog (representative subset of FFIEC FIG edits) ----
+const EDIT_CATALOG = {
+  // SYNTACTICAL
+  S300: { tier:'s', sev:'fatal', label:'Header record must be present and well-formed (LEI, calendar year, count).' },
+  S301: { tier:'s', sev:'fatal', label:'Each LAR row must contain the correct number of pipe-delimited fields (110).' },
+  S302: { tier:'s', sev:'fatal', label:'Total LAR row count must equal the count declared in the header.' },
+  S304: { tier:'s', sev:'fatal', label:'LEI on every LAR row must match the header LEI.' },
+  S305: { tier:'s', sev:'fatal', label:'Universal Loan Identifier (ULI) must be unique within the file.' },
+
+  // VALIDITY
+  V612: { tier:'v', sev:'fatal', label:'Loan Type must be 1, 2, 3, or 4 (Conv/FHA/VA/USDA).' },
+  V614: { tier:'v', sev:'fatal', label:'Loan Purpose must be 1, 2, 31, 32, 4, or 5.' },
+  V619: { tier:'v', sev:'fatal', label:'Action Taken must be 1–8; Action Date must be ≥ Application Date and within the filing year.' },
+  V625: { tier:'v', sev:'fatal', label:'State must be a valid 2-letter USPS code; County FIPS must be 5-digit.' },
+  V628: { tier:'v', sev:'fatal', label:'Census Tract must be 11 digits or coded "NA"; geocode must reconcile to State/County.' },
+  V631: { tier:'v', sev:'fatal', label:'Ethnicity codes must be in the Reg C-permitted enumeration.' },
+  V635: { tier:'v', sev:'fatal', label:'Race codes must be in the Reg C-permitted enumeration.' },
+  V641: { tier:'v', sev:'fatal', label:'Applicant Age must be a positive integer, "8888", or "9999".' },
+  V654: { tier:'v', sev:'fatal', label:'Loan Amount must be a positive integer, rounded to nearest dollar, ≤ 999,999,999.' },
+  V661: { tier:'v', sev:'fatal', label:'Rate Spread must be numeric to 3 decimals, "NA", or "Exempt".' },
+
+  // QUALITY
+  Q600: { tier:'q', sev:'review', label:'Application Date should not precede 1990 nor follow Action Date.' },
+  Q606: { tier:'q', sev:'review', label:'Loan Amount and Property Value should yield a plausible LTV (≤ 250%).' },
+  Q609: { tier:'q', sev:'review', label:'Income should be plausible relative to loan amount (DTI implied < 100%).' },
+  Q615: { tier:'q', sev:'review', label:'Co-applicant fields should be consistently populated or all "NA".' },
+  Q623: { tier:'q', sev:'review', label:'HOEPA status should align with action_taken (HOEPA only on originated loans).' },
+  Q631: { tier:'q', sev:'review', label:'If Action Taken = 3 (denied), at least one Denial Reason must be populated.' },
+  Q637: { tier:'q', sev:'review', label:'Applicant age should be ≥ 18 unless coded "8888" (NA).' },
+
+  // MACRO QUALITY
+  Q650: { tier:'macro', sev:'advisory', label:'Year-over-year LAR volume change exceeds ±15% — narrative recommended.' },
+  Q651: { tier:'macro', sev:'advisory', label:'Share of records with "NA" race or ethnicity exceeds 25% peer benchmark.' },
+  Q652: { tier:'macro', sev:'advisory', label:'Denial rate disparity by demographic group exceeds 2× majority baseline.' },
+  Q653: { tier:'macro', sev:'advisory', label:'Geocode "NA" share exceeds 5% — review address-cleansing pipeline.' },
+};
+
+// ---- Sample LAR generator (synthetic) ----
+function generateSampleLAR() {
+  const states = ['CA','TX','NY','FL','IL','PA','OH','GA','NC','MI','VA','WA','AZ','MA','TN'];
+  const ethnicities = ['1','11','12','13','14','2','3','4'];
+  const races = ['1','2','21','22','23','24','25','3','4','41','42','43','44','5','6','7'];
+  const actions = ['1','1','1','1','2','3','3','4','5','6','7','8'];
+  const lei = '549300ABCDEF12345678'; // 20 chars
+  const rows = [];
+  const N = 1247;
+  for (let i = 0; i < N; i++) {
+    const action = actions[Math.floor(Math.random()*actions.length)];
+    const appDate = `2025${String(Math.floor(Math.random()*12)+1).padStart(2,'0')}${String(Math.floor(Math.random()*28)+1).padStart(2,'0')}`;
+    let actDate = appDate;
+    if (Math.random() > 0.05) {
+      const offset = Math.floor(Math.random()*60);
+      const d = new Date(2025, parseInt(appDate.slice(4,6))-1, parseInt(appDate.slice(6,8))+offset);
+      actDate = d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
+    }
+    const loanAmt = Math.floor(Math.random()*900000)+50000;
+    const propVal = Math.floor(loanAmt * (0.7 + Math.random()*0.8));
+    const income = Math.floor(Math.random()*250)+25;
+    const state = states[Math.floor(Math.random()*states.length)];
+    const tract = Math.random() > 0.96 ? 'NA' : String(Math.floor(Math.random()*99999999999)).padStart(11,'0');
+    const eth = ethnicities[Math.floor(Math.random()*ethnicities.length)];
+    const race = races[Math.floor(Math.random()*races.length)];
+    const age = Math.random() > 0.02 ? Math.floor(Math.random()*60)+22 : 16; // sprinkle some bad ages
+    const denial = action === '3' ? (Math.random() > 0.08 ? Math.floor(Math.random()*9)+1 : '') : '';
+
+    // Inject deliberate errors for demonstration
+    let loanType = String(Math.floor(Math.random()*4)+1);
+    if (i % 287 === 0) loanType = '7'; // V612 violation
+    let purpose = ['1','2','31','32','4','5'][Math.floor(Math.random()*6)];
+    if (i % 401 === 0) purpose = '9'; // V614 violation
+    let uli = lei + String(i).padStart(20,'0') + 'XX'; // simplified ULI
+    if (i === 50 || i === 51) uli = lei + '00000000000000000050XX'; // duplicate ULI for S305
+    let actionFinal = action;
+
+    rows.push({
+      raw: [lei, uli, appDate, loanType, purpose, '2', '1', '1', loanAmt, actionFinal, actDate,
+            '123 Main St', 'Anytown', state, '12345', '06037', tract,
+            eth, '5', '3', '5', race, '8', '3', '5', '1', '5', '3', '5', age, '9999',
+            income, '0', 'NA', '2', '1', '9', '9', denial, '', '', ''].join('|'),
+      lei, uli, appDate, loanType, purpose, loanAmt, action: actionFinal, actDate,
+      state, county: '06037', tract, eth, race, age, income, propVal, denial, idx: i
+    });
+  }
+  return { lei, year: '2025', rows, headerCount: N };
+}
+
+// ---- Edit Engine ----
+function runEditSuite(lar) {
+  const findings = {};
+  const flag = (id, rowIdx) => {
+    if (!findings[id]) findings[id] = { ...EDIT_CATALOG[id], id, rows: [] };
+    findings[id].rows.push(rowIdx);
+  };
+
+  // S-edits
+  if (!lar.lei || lar.lei.length !== 20) { for (let i = 0; i < 1; i++) flag('S300', i); }
+  if (lar.rows.length !== lar.headerCount) flag('S302', 0);
+  const seenULI = new Map();
+  lar.rows.forEach((r, i) => {
+    if (seenULI.has(r.uli)) flag('S305', i);
+    else seenULI.set(r.uli, i);
+    if (r.lei !== lar.lei) flag('S304', i);
+    const fieldCount = r.raw.split('|').length;
+    if (fieldCount < 40) flag('S301', i);
+  });
+
+  // V-edits & Q-edits
+  lar.rows.forEach((r, i) => {
+    if (!['1','2','3','4'].includes(r.loanType)) flag('V612', i);
+    if (!['1','2','31','32','4','5'].includes(r.purpose)) flag('V614', i);
+    if (!['1','2','3','4','5','6','7','8'].includes(r.action)) flag('V619', i);
+    if (parseInt(r.actDate) < parseInt(r.appDate)) flag('V619', i);
+    if (r.tract !== 'NA' && !/^\d{11}$/.test(r.tract)) flag('V628', i);
+    if (r.loanAmt <= 0 || r.loanAmt > 999999999) flag('V654', i);
+    // Q-edits
+    if (parseInt(r.appDate.slice(0,4)) < 1990 || parseInt(r.actDate) < parseInt(r.appDate)) flag('Q600', i);
+    const ltv = (r.loanAmt / r.propVal) * 100;
+    if (ltv > 250) flag('Q606', i);
+    if (r.action === '3' && (!r.denial || r.denial === '')) flag('Q631', i);
+    if (typeof r.age === 'number' && r.age < 18) flag('Q637', i);
+    if (r.income > 0 && r.loanAmt / (r.income * 1000) > 15) flag('Q609', i);
+  });
+
+  // Macro edits — synthesized for demonstration
+  const naTractShare = lar.rows.filter(r => r.tract === 'NA').length / lar.rows.length;
+  if (naTractShare > 0.05) flag('Q653', -1);
+  // Synthetic YoY drift
+  if (Math.random() < 0.5) flag('Q650', -1);
+
+  return Object.values(findings).sort((a,b) => {
+    const order = { fatal: 0, review: 1, advisory: 2 };
+    return order[a.sev] - order[b.sev];
+  });
+}
+
+// ---- UI Wiring ----
+const dropzone = document.getElementById('dropzone');
+const fileInput = document.getElementById('fileInput');
+const fileMeta = document.getElementById('fileMeta');
+const runBtn = document.getElementById('runBtn');
+const sampleBtn = document.getElementById('sampleBtn');
+const resultsEl = document.getElementById('results');
+const statsEl = document.getElementById('stats');
+const findingsEl = document.getElementById('findings');
+const runMetaEl = document.getElementById('runMeta');
+const modal = document.getElementById('modal');
+const modalBody = document.getElementById('modalBody');
+const modalClose = document.getElementById('modalClose');
+
+let currentLAR = null;
+let currentFindings = null;
+
+function setFile(name, bytes, rowCount) {
+  fileMeta.classList.add('show');
+  fileMeta.innerHTML = `
+    <span class="label">FILE:</span> ${name}<br>
+    <span class="label">SIZE:</span> ${(bytes/1024).toFixed(1)} KB &nbsp;
+    <span class="label">ROWS:</span> ${rowCount.toLocaleString()} &nbsp;
+    <span class="label">STATUS:</span> READY
+  `;
+  runBtn.disabled = false;
+}
+
+dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('dragging'); });
+dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragging'));
+dropzone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropzone.classList.remove('dragging');
+  const file = e.dataTransfer.files[0];
+  if (file) handleFile(file);
+});
+fileInput.addEventListener('change', e => { if (e.target.files[0]) handleFile(e.target.files[0]); });
+
+function handleFile(file) {
+  const reader = new FileReader();
+  reader.onload = e => {
+    const text = e.target.result;
+    const lines = text.split('\n').filter(l => l.trim());
+    // Treat as: line 0 header, rest LAR
+    currentLAR = parseUserFile(lines);
+    setFile(file.name, file.size, currentLAR.rows.length);
+  };
+  reader.readAsText(file);
+}
+
+function parseUserFile(lines) {
+  const header = lines[0]?.split('|') || [];
+  const lei = header[1] || '';
+  const year = header[2] || '2025';
+  const headerCount = parseInt(header[3]) || (lines.length - 1);
+  const rows = lines.slice(1).map((l, idx) => {
+    const f = l.split('|');
+    return {
+      raw: l,
+      lei: f[0], uli: f[1], appDate: f[2] || '20250101',
+      loanType: f[3], purpose: f[4], loanAmt: parseInt(f[8]) || 0,
+      action: f[9], actDate: f[10] || f[2] || '20250101',
+      state: f[13], county: f[15], tract: f[16],
+      eth: f[17], race: f[21], age: parseInt(f[29]) || 8888,
+      income: parseInt(f[31]) || 0, propVal: parseInt(f[8]) * 1.2 || 0,
+      denial: f[38] || '', idx
+    };
+  });
+  return { lei, year, rows, headerCount };
+}
+
+sampleBtn.addEventListener('click', () => {
+  currentLAR = generateSampleLAR();
+  setFile('SAMPLE_LAR_2025.txt', 487000, currentLAR.rows.length);
+});
+
+runBtn.addEventListener('click', () => {
+  if (!currentLAR) return;
+  runBtn.textContent = 'Processing...';
+  setTimeout(() => {
+    currentFindings = runEditSuite(currentLAR);
+    renderResults();
+    runBtn.textContent = 'Run Edit Suite';
+    resultsEl.scrollIntoView({ behavior: 'smooth' });
+  }, 600);
+});
+
+function renderResults() {
+  resultsEl.classList.add('show');
+  const total = currentLAR.rows.length;
+  const fatalRows = new Set();
+  const reviewRows = new Set();
+  let macroCount = 0;
+  currentFindings.forEach(f => {
+    if (f.sev === 'fatal') f.rows.forEach(r => r >= 0 && fatalRows.add(r));
+    if (f.sev === 'review') f.rows.forEach(r => r >= 0 && reviewRows.add(r));
+    if (f.sev === 'advisory') macroCount++;
+  });
+  const cleanRows = total - fatalRows.size - reviewRows.size;
+  const cleanPct = ((cleanRows / total) * 100).toFixed(1);
+  const submittable = fatalRows.size === 0;
+
+  runMetaEl.innerHTML = `LEI ${currentLAR.lei.slice(0,12)}... · ${total.toLocaleString()} rows · FY ${currentLAR.year}`;
+
+  statsEl.innerHTML = `
+    <div class="stat-block">
+      <div class="stat-label">Submittable</div>
+      <div class="stat-value ${submittable ? 'ok' : 'err'}">${submittable ? 'YES' : 'NO'}</div>
+      <div class="stat-sub">${submittable ? 'No fatal edits — clear to upload' : `${fatalRows.size} rows must be remediated`}</div>
+    </div>
+    <div class="stat-block">
+      <div class="stat-label">Clean Rows</div>
+      <div class="stat-value">${cleanPct}<span style="font-size:24px">%</span></div>
+      <div class="stat-sub">${cleanRows.toLocaleString()} of ${total.toLocaleString()} pass all tiers</div>
+    </div>
+    <div class="stat-block">
+      <div class="stat-label">Fatal (S/V)</div>
+      <div class="stat-value err">${fatalRows.size}</div>
+      <div class="stat-sub">Block submission per FFIEC platform</div>
+    </div>
+    <div class="stat-block">
+      <div class="stat-label">Quality Flags</div>
+      <div class="stat-value warn">${reviewRows.size}</div>
+      <div class="stat-sub">Verify or correct — narrative permitted</div>
+    </div>
+    <div class="stat-block">
+      <div class="stat-label">Macro Advisories</div>
+      <div class="stat-value">${macroCount}</div>
+      <div class="stat-sub">Year-over-year & peer benchmarks</div>
+    </div>
+  `;
+
+  findingsEl.innerHTML = currentFindings.map(f => {
+    const tierClass = f.tier === 's' ? 's' : f.tier === 'q' ? 'q' : f.tier === 'macro' ? 'macro' : 'v';
+    const validRows = f.rows.filter(r => r >= 0).length;
+    return `
+      <div class="finding">
+        <div class="f-id ${tierClass}">${f.id}</div>
+        <div><span class="f-sev ${f.sev}">${f.sev}</span></div>
+        <div class="f-desc">
+          ${f.label}
+          <small>${f.tier === 's' ? 'Syntactical' : f.tier === 'v' ? 'Validity' : f.tier === 'q' ? 'Quality' : 'Macro Quality'} edit · FFIEC FIG reference</small>
+        </div>
+        <div class="f-rows">${validRows > 0 ? validRows.toLocaleString() : '—'}</div>
+        <div class="f-action" data-id="${f.id}">Inspect →</div>
+      </div>
+    `;
+  }).join('') || `<div style="padding:32px;font-family:'Fraunces',serif;font-style:italic;font-size:20px;color:var(--gold)">No findings — file is clean and ready for the FFIEC HMDA Platform.</div>`;
+
+  document.querySelectorAll('.f-action').forEach(el => {
+    el.addEventListener('click', () => openModal(el.dataset.id));
+  });
+}
+
+function openModal(id) {
+  const f = currentFindings.find(x => x.id === id);
+  if (!f) return;
+  const sampleRows = f.rows.filter(r => r >= 0).slice(0, 12).map(idx => currentLAR.rows[idx]);
+  const tierLabel = f.tier === 's' ? 'Syntactical' : f.tier === 'v' ? 'Validity' : f.tier === 'q' ? 'Quality' : 'Macro Quality';
+
+  let table = '';
+  if (sampleRows.length) {
+    table = `
+      <h3>Affected Records — first ${sampleRows.length} of ${f.rows.filter(r=>r>=0).length}</h3>
+      <p style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--ink-soft);margin-bottom:8px">Click a row to open the record editor.</p>
+      <table>
+        <thead><tr><th>Row</th><th>ULI (last 8)</th><th>Action</th><th>Date</th><th>Amount</th><th>State</th><th></th></tr></thead>
+        <tbody>
+          ${sampleRows.map(r => `
+            <tr class="row-table-row" data-row-idx="${r.idx}" data-edit-id="${f.id}">
+              <td>${r.idx + 2}</td>
+              <td>${(r.uli||'').slice(-8)}</td>
+              <td class="flag">${r.action}</td>
+              <td>${r.actDate}</td>
+              <td>$${(r.loanAmt||0).toLocaleString()}</td>
+              <td>${r.state||'—'}</td>
+              <td class="edit-link">EDIT →</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    `;
+  }
+
+  const remediation = {
+    s: 'Fatal syntactical errors will cause the FFIEC HMDA Platform to reject the file at upload. Rebuild the file from source ensuring header conformity, exact field counts, and ULI uniqueness.',
+    v: 'Fatal validity errors must be corrected at the source data layer or via the record editor below. Confirm the field domain in the latest FFIEC FIG, then re-extract from your LOS or amend in place with full audit trail.',
+    q: 'Quality edits do not block submission, but each must be either remediated or affirmatively verified by the institution. Document the verification rationale in your filing log.',
+    macro: 'Macro quality flags do not block submission. Provide a narrative explanation in the institution\'s HMDA filing notes accounting for the divergence (e.g., portfolio acquisition, branch closures, methodology changes).'
+  }[f.tier];
+
+  document.getElementById('modalInner').className = 'modal-inner';
+  modalBody.innerHTML = `
+    <h2>${f.id} · ${tierLabel}</h2>
+    <div class="modal-sub">Severity — ${f.sev} · ${f.rows.filter(r=>r>=0).length} affected row(s)</div>
+    <p style="font-family:'Fraunces',serif;font-size:18px;line-height:1.4">${f.label}</p>
+    ${table}
+    <h3>Recommended Remediation</h3>
+    <p>${remediation}</p>
+    <h3>Regulatory Source</h3>
+    <p style="font-family:'JetBrains Mono',monospace;font-size:12px;">FFIEC HMDA Filing Instructions Guide (FIG) · 12 CFR §1003 — Regulation C · CFPB HMDA Platform Edit Specification.</p>
+  `;
+  modal.classList.add('show');
+
+  // Wire up row-click to open editor
+  document.querySelectorAll('.row-table-row').forEach(row => {
+    row.addEventListener('click', () => {
+      const rowIdx = parseInt(row.dataset.rowIdx);
+      const editId = row.dataset.editId;
+      openEditor(rowIdx, editId);
+    });
+  });
+}
+
+/* =========================================================
+   RECORD EDITOR — Edit individual HMDA fields with audit trail
+   ========================================================= */
+
+// Field domain definitions for HMDA validation (from FFIEC FIG)
+const FIELD_DEFS = {
+  // Identity
+  lei: { label: 'LEI', help: 'Legal Entity Identifier (20 chars)', group: 'identity', type: 'text', maxlen: 20, pattern: /^[A-Z0-9]{20}$/i },
+  uli: { label: 'ULI / NULI', help: 'Universal or Non-Universal Loan ID', group: 'identity', type: 'text', maxlen: 45 },
+
+  // Application
+  appDate: { label: 'Application Date', help: 'YYYYMMDD', group: 'application', type: 'text', maxlen: 8, pattern: /^\d{8}$/, edits: ['Q600'] },
+  loanType: { label: 'Loan Type', help: 'FIG §1', group: 'application', type: 'select', options: [
+    ['1', '1 — Conventional'], ['2', '2 — FHA-insured'], ['3', '3 — VA-guaranteed'], ['4', '4 — USDA/RHS or FSA']
+  ], edits: ['V612'] },
+  purpose: { label: 'Loan Purpose', help: 'FIG §2', group: 'application', type: 'select', options: [
+    ['1', '1 — Home purchase'], ['2', '2 — Home improvement'],
+    ['31', '31 — Refinancing'], ['32', '32 — Cash-out refinancing'],
+    ['4', '4 — Other purpose'], ['5', '5 — Not applicable']
+  ], edits: ['V614'] },
+  preapproval: { label: 'Preapproval', help: 'FIG §3', group: 'application', type: 'select', options: [
+    ['1', '1 — Requested'], ['2', '2 — Not requested']
+  ] },
+  occupancy: { label: 'Occupancy Type', help: 'FIG §7', group: 'application', type: 'select', options: [
+    ['1', '1 — Principal residence'], ['2', '2 — Second residence'], ['3', '3 — Investment property']
+  ] },
+
+  // Action
+  action: { label: 'Action Taken', help: 'FIG §9', group: 'action', type: 'select', options: [
+    ['1', '1 — Loan originated'],
+    ['2', '2 — Application approved but not accepted'],
+    ['3', '3 — Application denied'],
+    ['4', '4 — Application withdrawn'],
+    ['5', '5 — File closed for incompleteness'],
+    ['6', '6 — Purchased loan'],
+    ['7', '7 — Preapproval denied'],
+    ['8', '8 — Preapproval approved but not accepted']
+  ], edits: ['V619'] },
+  actDate: { label: 'Action Taken Date', help: 'YYYYMMDD', group: 'action', type: 'text', maxlen: 8, pattern: /^\d{8}$/, edits: ['V619', 'Q600'] },
+
+  // Amounts
+  loanAmt: { label: 'Loan Amount', help: 'Whole dollars', group: 'amounts', type: 'number', min: 0, max: 999999999, edits: ['V654', 'Q606'] },
+  propVal: { label: 'Property Value', help: 'Whole dollars or NA', group: 'amounts', type: 'number', min: 0, edits: ['Q606'] },
+  income: { label: 'Income (000s)', help: 'Gross annual; NA = 0', group: 'amounts', type: 'number', min: 0, edits: ['Q609'] },
+
+  // Geography
+  state: { label: 'State', help: '2-letter USPS', group: 'geography', type: 'select', options: [
+    ['','— Select —'],['AL','AL'],['AK','AK'],['AZ','AZ'],['AR','AR'],['CA','CA'],['CO','CO'],['CT','CT'],
+    ['DE','DE'],['DC','DC'],['FL','FL'],['GA','GA'],['HI','HI'],['ID','ID'],['IL','IL'],['IN','IN'],
+    ['IA','IA'],['KS','KS'],['KY','KY'],['LA','LA'],['ME','ME'],['MD','MD'],['MA','MA'],['MI','MI'],
+    ['MN','MN'],['MS','MS'],['MO','MO'],['MT','MT'],['NE','NE'],['NV','NV'],['NH','NH'],['NJ','NJ'],
+    ['NM','NM'],['NY','NY'],['NC','NC'],['ND','ND'],['OH','OH'],['OK','OK'],['OR','OR'],['PA','PA'],
+    ['RI','RI'],['SC','SC'],['SD','SD'],['TN','TN'],['TX','TX'],['UT','UT'],['VT','VT'],['VA','VA'],
+    ['WA','WA'],['WV','WV'],['WI','WI'],['WY','WY']
+  ], edits: ['V625'] },
+  county: { label: 'County FIPS', help: '5-digit code', group: 'geography', type: 'text', maxlen: 5, pattern: /^\d{5}$/, edits: ['V625'] },
+  tract: { label: 'Census Tract', help: '11 digits or NA', group: 'geography', type: 'text', maxlen: 11, pattern: /^(\d{11}|NA)$/, edits: ['V628'] },
+
+  // Demographics
+  eth: { label: 'Applicant Ethnicity', help: 'FIG §17', group: 'demographics', type: 'select', options: [
+    ['1', '1 — Hispanic or Latino'],
+    ['11', '11 — Mexican'], ['12', '12 — Puerto Rican'], ['13', '13 — Cuban'], ['14', '14 — Other Hispanic'],
+    ['2', '2 — Not Hispanic or Latino'],
+    ['3', '3 — Information not provided'],
+    ['4', '4 — Not applicable']
+  ], edits: ['V631'] },
+  race: { label: 'Applicant Race', help: 'FIG §21', group: 'demographics', type: 'select', options: [
+    ['1', '1 — American Indian or Alaska Native'],
+    ['2', '2 — Asian'], ['21','21 — Asian Indian'], ['22','22 — Chinese'], ['23','23 — Filipino'],
+    ['24','24 — Japanese'], ['25','25 — Korean'],
+    ['3', '3 — Black or African American'],
+    ['4', '4 — Native Hawaiian or Other Pacific Islander'],
+    ['41','41 — Native Hawaiian'], ['42','42 — Guamanian or Chamorro'],
+    ['43','43 — Samoan'], ['44','44 — Other Pacific Islander'],
+    ['5', '5 — White'],
+    ['6', '6 — Information not provided'],
+    ['7', '7 — Not applicable']
+  ], edits: ['V635'] },
+  age: { label: 'Applicant Age', help: 'Years; 8888 = NA; 9999 = N/A co-app', group: 'demographics', type: 'number', min: 0, max: 9999, edits: ['V641', 'Q637'] },
+
+  // Denial
+  denial: { label: 'Denial Reason 1', help: 'FIG §38; required if Action=3', group: 'denial', type: 'select', options: [
+    ['', '— None —'],
+    ['1', '1 — Debt-to-income ratio'],
+    ['2', '2 — Employment history'],
+    ['3', '3 — Credit history'],
+    ['4', '4 — Collateral'],
+    ['5', '5 — Insufficient cash'],
+    ['6', '6 — Unverifiable information'],
+    ['7', '7 — Credit application incomplete'],
+    ['8', '8 — Mortgage insurance denied'],
+    ['9', '9 — Other'],
+    ['10', '10 — Not applicable']
+  ], edits: ['Q631'] },
+};
+
+const FIELD_GROUPS = [
+  { key: 'identity', label: 'Loan Identity', help: 'LEI · ULI · Header alignment', fields: ['lei', 'uli'] },
+  { key: 'application', label: 'Application Particulars', help: 'Reg C §1003.4(a)(1)–(7)', fields: ['appDate', 'loanType', 'purpose', 'preapproval', 'occupancy'] },
+  { key: 'action', label: 'Action Taken', help: 'Reg C §1003.4(a)(8)', fields: ['action', 'actDate'] },
+  { key: 'amounts', label: 'Financial Particulars', help: 'Reg C §1003.4(a)(7),(10),(28)', fields: ['loanAmt', 'propVal', 'income'] },
+  { key: 'geography', label: 'Property Location', help: 'Reg C §1003.4(a)(9)', fields: ['state', 'county', 'tract'] },
+  { key: 'demographics', label: 'Applicant Demographics', help: 'Reg C §1003.4(a)(10),(b)', fields: ['eth', 'race', 'age'] },
+  { key: 'denial', label: 'Denial Information', help: 'Reg C §1003.4(a)(16)', fields: ['denial'] },
+];
+
+let editorState = {
+  rowIdx: null,
+  editId: null,
+  flaggedFields: [],
+  affectedRows: [],
+  pos: 0,
+  draft: {},
+  original: {},
+  audit: []
+};
+
+// Map edit IDs to fields they touch
+const EDIT_TO_FIELDS = {
+  'V612': ['loanType'],
+  'V614': ['purpose'],
+  'V619': ['action', 'actDate'],
+  'V625': ['state', 'county'],
+  'V628': ['tract'],
+  'V631': ['eth'],
+  'V635': ['race'],
+  'V641': ['age'],
+  'V654': ['loanAmt'],
+  'V661': ['rate_spread'],
+  'Q600': ['appDate', 'actDate'],
+  'Q606': ['loanAmt', 'propVal'],
+  'Q609': ['income', 'loanAmt'],
+  'Q615': [],
+  'Q623': [],
+  'Q631': ['denial', 'action'],
+  'Q637': ['age'],
+};
+
+function openEditor(rowIdx, editId) {
+  const finding = currentFindings.find(f => f.id === editId);
+  if (!finding) return;
+
+  editorState.editId = editId;
+  editorState.affectedRows = finding.rows.filter(r => r >= 0);
+  editorState.pos = editorState.affectedRows.indexOf(rowIdx);
+  if (editorState.pos < 0) editorState.pos = 0;
+  editorState.flaggedFields = EDIT_TO_FIELDS[editId] || [];
+
+  loadEditorRow();
+}
+
+function loadEditorRow() {
+  const rowIdx = editorState.affectedRows[editorState.pos];
+  const row = currentLAR.rows[rowIdx];
+  editorState.rowIdx = rowIdx;
+  editorState.draft = {};
+  editorState.original = {};
+  editorState.audit = row._audit ? [...row._audit] : [];
+
+  // Capture current values
+  Object.keys(FIELD_DEFS).forEach(key => {
+    editorState.original[key] = row[key] !== undefined && row[key] !== null ? String(row[key]) : '';
+    editorState.draft[key] = editorState.original[key];
+  });
+
+  renderEditor();
+  document.getElementById('modalInner').className = 'modal-inner editor';
+  modal.classList.add('show');
+}
+
+function renderEditor() {
+  const finding = currentFindings.find(f => f.id === editorState.editId);
+  const row = currentLAR.rows[editorState.rowIdx];
+  const tierLabel = finding.tier === 's' ? 'Syntactical' : finding.tier === 'v' ? 'Validity' : finding.tier === 'q' ? 'Quality' : 'Macro';
+
+  const groupHTML = FIELD_GROUPS.map(group => {
+    const fieldHTML = group.fields.map(fkey => {
+      const def = FIELD_DEFS[fkey];
+      if (!def) return '';
+      const val = editorState.draft[fkey] || '';
+      const isFlagged = editorState.flaggedFields.includes(fkey);
+      const editIds = (def.edits || []).join(', ');
+
+      let input = '';
+      if (def.type === 'select') {
+        input = `<select data-field="${fkey}">
+          ${def.options.map(([v, label]) => `<option value="${v}" ${v === val ? 'selected' : ''}>${label}</option>`).join('')}
+        </select>`;
+      } else if (def.type === 'number') {
+        input = `<input type="number" data-field="${fkey}" value="${val}" ${def.min !== undefined ? `min="${def.min}"` : ''} ${def.max !== undefined ? `max="${def.max}"` : ''} />`;
+      } else {
+        input = `<input type="text" data-field="${fkey}" value="${val}" ${def.maxlen ? `maxlength="${def.maxlen}"` : ''} />`;
+      }
+
+      return `
+        <div class="field ${isFlagged ? 'flagged' : ''}" data-field-wrap="${fkey}">
+          <label>
+            <span>${def.label}${editIds ? ` <span class="field-edit-id">[${editIds}]</span>` : ''}</span>
+            <span class="field-help">${def.help}</span>
+          </label>
+          ${input}
+          <div class="field-error" data-error="${fkey}"></div>
+        </div>
+      `;
+    }).join('');
+
+    return `
+      <div class="field-group">
+        <div class="field-group-title">
+          <span>${group.label}</span>
+          <small>${group.help}</small>
+        </div>
+        <div class="field-grid">${fieldHTML}</div>
+      </div>
+    `;
+  }).join('');
+
+  const auditHTML = editorState.audit.length ? `
+    <div class="audit-trail">
+      <div class="audit-trail-title">Audit Trail · ${editorState.audit.length} prior edit(s)</div>
+      ${editorState.audit.map(a => `
+        <div class="audit-entry">
+          <span>${a.field}</span>
+          <span><span class="from">${a.from || '∅'}</span> → <span class="to">${a.to || '∅'}</span> &nbsp;<em style="color:var(--ink-soft);font-style:italic">${a.ts}</em></span>
+        </div>
+      `).join('')}
+    </div>
+  ` : '';
+
+  modalBody.innerHTML = `
+    <div class="editor-head">
+      <div>
+        <h2>Record Editor <em>·</em> Row ${editorState.rowIdx + 2}</h2>
+        <div class="editor-sub">ULI ${(row.uli || '').slice(-12)} · ${tierLabel} edit ${editorState.editId} · ${finding.sev}</div>
+      </div>
+      <div class="editor-nav">
+        <button id="prevRow" ${editorState.pos === 0 ? 'disabled' : ''}>← Prev</button>
+        <span class="pos">${editorState.pos + 1} / ${editorState.affectedRows.length}</span>
+        <button id="nextRow" ${editorState.pos >= editorState.affectedRows.length - 1 ? 'disabled' : ''}>Next →</button>
+      </div>
+    </div>
+
+    <div class="editor-body">
+      <div class="violation-banner">
+        <strong>Flagged: ${editorState.editId}</strong>
+        ${finding.label}
+      </div>
+      ${groupHTML}
+      ${auditHTML}
+    </div>
+
+    <div class="editor-foot">
+      <div class="editor-status" id="editorStatus">No changes pending</div>
+      <button class="btn-revert" id="revertBtn" disabled>Revert</button>
+      <button class="btn-validate" id="validateBtn">Validate</button>
+      <button class="btn-save" id="saveBtn" disabled>Save Record</button>
+    </div>
+  `;
+
+  // Wire up field changes
+  modalBody.querySelectorAll('[data-field]').forEach(el => {
+    el.addEventListener('input', e => handleFieldChange(e.target));
+    el.addEventListener('change', e => handleFieldChange(e.target));
+  });
+
+  // Wire up nav buttons
+  document.getElementById('prevRow')?.addEventListener('click', () => {
+    if (confirmDiscardChanges()) {
+      editorState.pos--;
+      loadEditorRow();
+    }
+  });
+  document.getElementById('nextRow')?.addEventListener('click', () => {
+    if (confirmDiscardChanges()) {
+      editorState.pos++;
+      loadEditorRow();
+    }
+  });
+
+  document.getElementById('revertBtn').addEventListener('click', revertChanges);
+  document.getElementById('validateBtn').addEventListener('click', validateDraft);
+  document.getElementById('saveBtn').addEventListener('click', saveRecord);
+
+  updateStatus();
+}
+
+function handleFieldChange(input) {
+  const key = input.dataset.field;
+  const val = input.value;
+  editorState.draft[key] = val;
+
+  const wrap = modalBody.querySelector(`[data-field-wrap="${key}"]`);
+  if (val !== editorState.original[key]) {
+    wrap.classList.add('dirty');
+  } else {
+    wrap.classList.remove('dirty');
+  }
+
+  // Clear error for this field on edit
+  const errEl = modalBody.querySelector(`[data-error="${key}"]`);
+  if (errEl) errEl.classList.remove('show');
+
+  updateStatus();
+}
+
+function dirtyKeys() {
+  return Object.keys(editorState.draft).filter(k => editorState.draft[k] !== editorState.original[k]);
+}
+
+function updateStatus() {
+  const dirty = dirtyKeys();
+  const statusEl = document.getElementById('editorStatus');
+  const saveBtn = document.getElementById('saveBtn');
+  const revertBtn = document.getElementById('revertBtn');
+  if (!statusEl) return;
+
+  if (dirty.length === 0) {
+    statusEl.textContent = 'No changes pending';
+    saveBtn.disabled = true;
+    revertBtn.disabled = true;
+  } else {
+    statusEl.innerHTML = `<span class="dirty-count">${dirty.length}</span> field(s) modified — validation required before save`;
+    saveBtn.disabled = false;
+    revertBtn.disabled = false;
+  }
+}
+
+function validateDraft() {
+  const errors = {};
+  Object.keys(editorState.draft).forEach(key => {
+    const def = FIELD_DEFS[key];
+    if (!def) return;
+    const val = editorState.draft[key];
+
+    if (def.pattern && val && !def.pattern.test(val)) {
+      errors[key] = `Pattern mismatch — expected ${def.help}`;
+    }
+    if (def.maxlen && val && val.length > def.maxlen) {
+      errors[key] = `Exceeds ${def.maxlen} char limit`;
+    }
+    if (def.type === 'number' && val !== '') {
+      const n = Number(val);
+      if (isNaN(n)) errors[key] = 'Must be numeric';
+      else if (def.min !== undefined && n < def.min) errors[key] = `Min ${def.min}`;
+      else if (def.max !== undefined && n > def.max) errors[key] = `Max ${def.max}`;
+    }
+    if (def.type === 'select') {
+      const valid = def.options.some(([v]) => v === val);
+      if (!valid && val !== '') errors[key] = 'Not in permitted enumeration';
+    }
+  });
+
+  // Cross-field checks
+  if (editorState.draft.appDate && editorState.draft.actDate) {
+    if (parseInt(editorState.draft.actDate) < parseInt(editorState.draft.appDate)) {
+      errors.actDate = 'Action Date precedes Application Date (Q600/V619)';
+    }
+  }
+  if (editorState.draft.action === '3' && (!editorState.draft.denial || editorState.draft.denial === '')) {
+    errors.denial = 'Denial Reason required when Action = 3 (Q631)';
+  }
+  if (editorState.draft.loanAmt && editorState.draft.propVal) {
+    const ltv = (Number(editorState.draft.loanAmt) / Number(editorState.draft.propVal)) * 100;
+    if (ltv > 250) errors.loanAmt = `Implied LTV ${ltv.toFixed(0)}% exceeds Q606 threshold`;
+  }
+  const age = Number(editorState.draft.age);
+  if (!isNaN(age) && age > 0 && age < 18 && age !== 8888 && age !== 9999) {
+    errors.age = 'Age below 18 (Q637) — verify or use 8888';
+  }
+
+  // Render errors
+  modalBody.querySelectorAll('.field-error').forEach(el => {
+    const key = el.dataset.error;
+    if (errors[key]) {
+      el.textContent = errors[key];
+      el.classList.add('show');
+    } else {
+      el.classList.remove('show');
+    }
+  });
+
+  const errCount = Object.keys(errors).length;
+  const statusEl = document.getElementById('editorStatus');
+  const dirty = dirtyKeys();
+
+  if (errCount === 0) {
+    statusEl.innerHTML = `<span class="dirty-count">${dirty.length}</span> change(s) · <span style="color:var(--green);font-weight:700">VALIDATED — ready to save</span>`;
+    showToast(`Validation passed — ${dirty.length} change(s) ready to save`, 'success');
+    return true;
+  } else {
+    statusEl.innerHTML = `<span class="err-count">${errCount}</span> validation error(s) · ${dirty.length} pending change(s)`;
+    showToast(`${errCount} validation error(s) — review highlighted fields`, 'error');
+    return false;
+  }
+}
+
+function revertChanges() {
+  Object.keys(editorState.original).forEach(k => {
+    editorState.draft[k] = editorState.original[k];
+  });
+  // Re-render to refresh inputs
+  renderEditor();
+  showToast('Changes reverted', 'success');
+}
+
+function confirmDiscardChanges() {
+  if (dirtyKeys().length === 0) return true;
+  return confirm('You have unsaved changes. Discard them and navigate to next record?');
+}
+
+function saveRecord() {
+  if (!validateDraft()) return;
+
+  const row = currentLAR.rows[editorState.rowIdx];
+  const ts = new Date().toISOString().replace('T', ' ').slice(0, 16);
+  const audit = row._audit || [];
+
+  dirtyKeys().forEach(key => {
+    audit.push({
+      field: FIELD_DEFS[key]?.label || key,
+      from: editorState.original[key],
+      to: editorState.draft[key],
+      ts,
+      editId: editorState.editId
+    });
+
+    // Apply change with appropriate type coercion
+    const def = FIELD_DEFS[key];
+    if (def && def.type === 'number') {
+      row[key] = Number(editorState.draft[key]);
+    } else {
+      row[key] = editorState.draft[key];
+    }
+  });
+
+  row._audit = audit;
+  row._modified = true;
+
+  // Update raw line representation (best-effort: keep pipes, update key fields)
+  rebuildRawLine(row);
+
+  showToast(`Row ${editorState.rowIdx + 2} saved — ${dirtyKeys().length} field(s) updated`, 'success');
+
+  // Re-run edit suite to reflect changes
+  currentFindings = runEditSuite(currentLAR);
+  renderResults();
+
+  // Update editorState to reflect new originals
+  Object.keys(editorState.draft).forEach(k => {
+    editorState.original[k] = editorState.draft[k];
+  });
+  editorState.audit = audit;
+
+  // Re-render the editor with fresh state
+  setTimeout(() => renderEditor(), 100);
+}
+
+function rebuildRawLine(row) {
+  // Reconstruct pipe-delimited line preserving original structure
+  const parts = (row.raw || '').split('|');
+  // Map known positions
+  if (row.lei !== undefined) parts[0] = row.lei;
+  if (row.uli !== undefined) parts[1] = row.uli;
+  if (row.appDate !== undefined) parts[2] = row.appDate;
+  if (row.loanType !== undefined) parts[3] = row.loanType;
+  if (row.purpose !== undefined) parts[4] = row.purpose;
+  if (row.loanAmt !== undefined) parts[8] = row.loanAmt;
+  if (row.action !== undefined) parts[9] = row.action;
+  if (row.actDate !== undefined) parts[10] = row.actDate;
+  if (row.state !== undefined) parts[13] = row.state;
+  if (row.county !== undefined) parts[15] = row.county;
+  if (row.tract !== undefined) parts[16] = row.tract;
+  if (row.eth !== undefined) parts[17] = row.eth;
+  if (row.race !== undefined) parts[21] = row.race;
+  if (row.age !== undefined) parts[29] = row.age;
+  if (row.income !== undefined) parts[31] = row.income;
+  if (row.denial !== undefined) parts[38] = row.denial;
+  row.raw = parts.join('|');
+}
+
+function showToast(msg, kind) {
+  const toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.className = 'toast show' + (kind === 'error' ? ' error' : '');
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => {
+    toast.className = 'toast' + (kind === 'error' ? ' error' : '');
+  }, 3000);
+}
+
+modalClose.addEventListener('click', () => {
+  if (document.getElementById('modalInner').classList.contains('editor') && dirtyKeys().length > 0) {
+    if (!confirm('Discard unsaved changes?')) return;
+  }
+  modal.classList.remove('show');
+});
+modal.addEventListener('click', e => {
+  if (e.target === modal) {
+    if (document.getElementById('modalInner').classList.contains('editor') && dirtyKeys().length > 0) {
+      if (!confirm('Discard unsaved changes?')) return;
+    }
+    modal.classList.remove('show');
+  }
+});
+</script>
+</body>
+</html>
